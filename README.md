@@ -7,11 +7,16 @@ Layout-Presets liegen in einem gemeinsamen Archiv.
 Resolve hat dafür keine API. Der Launcher setzt deshalb **vor** dem Start die Einstellungsdateien des
 gewählten Users zusammen, startet Resolve und sichert nach dem Beenden zurück. Details: [docs/KONZEPT.md](docs/KONZEPT.md).
 
-Stand: Version 0.1, getestet mit Resolve Studio 21.2 auf macOS. Windows ist noch nicht umgesetzt.
+Stand: Version 0.2, getestet mit Resolve Studio 21.2 auf macOS. Windows-Build vorhanden, aber **nicht mit echtem Resolve geprüft**.
 
 ## Benutzung
 
-**App:** `Resolve Profile.app` öffnen (unsigniert – auf einem fremden Mac beim ersten Start Rechtsklick → Öffnen).
+**macOS:** `Resolve Profile.app` öffnen (unsigniert – auf einem fremden Mac beim ersten Start Rechtsklick → Öffnen).
+
+**Windows:** ZIP aus dem Release entpacken (ganzen Ordner behalten), `Resolve Profile.exe` starten
+(unsigniert – SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“). Resolve wird unter
+`C:\Program Files\Blackmagic Design\DaVinci Resolve\Resolve.exe` gesucht; anderer Ort: Umgebungsvariable `RESOLVE_APP`.
+Einstellungsordner: `%APPDATA%\Blackmagic Design\DaVinci Resolve\Preferences` (sonst `RESOLVE_PREFS`).
 Profil wählen → „Resolve starten als …“. Resolve normal beenden; der Launcher sichert danach automatisch.
 
 **Kommandozeile:**
@@ -21,7 +26,7 @@ python launcher.py neu NAME [--kopie-von USER]
 python launcher.py start NAME
 python launcher.py archiv [hinzu DATEI | aus-aktuell | loeschen NAME]
 ```
-Ablage der Profile: `~/Library/Application Support/Resolve Profile Launcher/` (in der App unter „Ablage“ änderbar,
+Ablage der Profile: `~/Library/Application Support/Resolve Profile Launcher/` bzw. `%APPDATA%\Resolve Profile Launcher` (in der App unter „Ablage“ änderbar,
 z. B. auf ein NAS). Resolve muss beim Wechsel geschlossen sein.
 
 ## Einrichten (Entwicklung)
@@ -30,6 +35,8 @@ z. B. auf ein NAS). Resolve muss beim Wechsel geschlossen sein.
 2. `python3.13 -m venv .venv`
 3. `.venv/bin/pip install -r requirements.txt`
 4. Starten: Doppelklick auf `Resolve Profile.command` oder `.venv/bin/python launcher_gui.py`
+
+Windows: `py -3.12 -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt`, Start mit `Resolve Profile.bat`.
 
 ## Testen
 
@@ -40,10 +47,13 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python tests/test_gui.py
 Die Tests arbeiten mit Auszügen echter Resolve-Dateien in `tests/fixtures/`; Resolve wird nicht angefasst.
 Handtests mit echtem Resolve: [docs/handtests/](docs/handtests/).
 
-## Build (macOS)
+## Build
 
 1. Version in `launcher.py` (`__version__`) erhöhen.
-2. `packaging/build_mac.command` ausführen → `dist/v<Version>/Resolve Profile.app`.
+2. macOS: `packaging/build_mac.command` → `dist/v<Version>/Resolve Profile.app`.
+3. Windows: Tag pushen (`git tag v<Version> && git push origin v<Version>`) – GitHub Actions baut, testet und hängt
+   `Resolve_Profile_v<Version>_Windows.zip` ans Release. Ohne Tag: Actions → „Build Windows“ → Run workflow (Artefakt).
+   Lokal auf Windows: `packaging\build_win.bat`.
 
 Builds werden nie überschrieben. PySide6 bleibt unter 6.10 (ab 6.10 brauchen die Binaries macOS 15).
 
@@ -55,5 +65,6 @@ Builds werden nie überschrieben. PySide6 bleibt unter 6.10 (ab 6.10 brauchen di
 | `launcher.py` | Kernlogik und Kommandozeile |
 | `launcher_gui.py` | Oberfläche (PySide6) |
 | `resolve_snap.py` | Testwerkzeug: Schnappschüsse der Resolve-Einstellungen vergleichen |
-| `packaging/` | PyInstaller-Spec, Build-Skript, Icon |
+| `packaging/` | PyInstaller-Spec, Build-Skripte (Mac/Windows), Icon |
+| `.github/workflows/build.yml` | Windows-Build in GitHub Actions |
 | `docs/` | Konzept, Handtest-Anleitungen |

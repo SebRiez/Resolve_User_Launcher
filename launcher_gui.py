@@ -107,10 +107,10 @@ class MainWindow(QMainWindow):
         a = QAction("Ablageordner wählen …", self)
         a.triggered.connect(self.choose_root)
         m.addAction(a)
-        a = QAction("Ablage im Finder zeigen", self)
+        a = QAction(f"Ablage im {FILE_BROWSER} zeigen", self)
         a.triggered.connect(lambda: self.reveal(self.o.root))
         m.addAction(a)
-        a = QAction("Sicherungen im Finder zeigen", self)
+        a = QAction(f"Sicherungen im {FILE_BROWSER} zeigen", self)
         a.triggered.connect(lambda: self.reveal(self.o.sicherung))
         m.addAction(a)
         m.addSeparator()
@@ -276,6 +276,8 @@ class MainWindow(QMainWindow):
         path.mkdir(parents=True, exist_ok=True)
         if sys.platform == "darwin":
             subprocess.run(["open", str(path)])
+        elif os.name == "nt":
+            os.startfile(str(path))
 
     # ---------------------------------------------------------- Anzeige
     def refresh(self):
@@ -555,6 +557,9 @@ class MainWindow(QMainWindow):
         ev.accept()
 
 
+FILE_BROWSER = "Explorer" if os.name == "nt" else "Finder"
+
+
 def resource(rel: str) -> Path:
     """Datei neben dem Programm – im PyInstaller-Build aus dem entpackten Bundle."""
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -574,6 +579,8 @@ def main() -> int:
         return 1
     win = MainWindow()
     win.show()
+    if "--selbsttest" in sys.argv:          # Build-Prüfung: Fenster aufbauen, nach 1 s beenden
+        QTimer.singleShot(1000, app.quit)
     rc = app.exec()
     del win
     return rc

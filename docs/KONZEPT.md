@@ -104,7 +104,8 @@ Neuer User: Kopie eines vorhandenen Profils oder Resolve-Standard (Reset UI Layo
 
 ## Offen / nicht geprüft
 
-- **Windows:** Pfade (vermutlich `%APPDATA%\Blackmagic Design\DaVinci Resolve\Preferences\`) und Dateiformate.
+- **Windows:** Build vorhanden (v0.2), aber Pfade (`%APPDATA%\Blackmagic Design\DaVinci Resolve\Preferences\`, Resolve.exe),
+  Dateiformate und Zeilenenden nicht mit echtem Resolve geprüft.
 - **Zusammenarbeit** (Project Server / Blackmagic Cloud): gesperrte Bins haben eigene Spaltenlayouts, Ablage unbekannt.
 - `UI.preset` enthält neben dem Layout auch Bedienoptionen (z. B. Audio-Scrubbing, Standardübergang). Diese
   wandern mit dem User – gewollt? Standardübergang funktionierte nach jedem Tausch.

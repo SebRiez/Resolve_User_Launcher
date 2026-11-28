@@ -17,7 +17,8 @@ Konzept: docs/KONZEPT.md. Getestet mit Resolve Studio 21.2 auf macOS.
     python3 launcher.py archiv loeschen NAME
 
 Ablage: --dir oder RESOLVE_PROFILE_DIR (Standard: ~/Library/Application Support/Resolve Profile Launcher).
-Resolve-Einstellungsordner: RESOLVE_PREFS (Standard: macOS-Pfad).
+Resolve-Einstellungsordner: RESOLVE_PREFS (Standard: macOS- bzw. Windows-Pfad).
+Resolve-Programm: RESOLVE_APP (macOS: App-Name, Windows: Pfad zu Resolve.exe).
 """
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ from pathlib import Path
 
 import uipreset as up
 
-__version__ = "0.1"         # Builds: dist/v<Version>/, nie überschreiben – vor jedem Build erhöhen
+__version__ = "0.2"         # Builds: dist/v<Version>/, nie überschreiben – vor jedem Build erhöhen
 TESTED_VERSION = "21.2"
 KEEP_BACKUPS = 20
 USER_FILES = ("UI.preset", "user.data.xml", "config.user.xml")
@@ -85,14 +86,47 @@ class Orte:
 
 # ------------------------------------------------------------------ Resolve
 
+# Windows: Konsolenprogramme (tasklist) ohne aufblitzendes Fenster starten
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def resolve_exe() -> Path:
+    """Windows: Pfad zu Resolve.exe (RESOLVE_APP oder Standard-Installationsort)."""
+    if os.environ.get("RESOLVE_APP"):
+        return Path(os.environ["RESOLVE_APP"])
+    base = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+    return base / "Blackmagic Design" / "DaVinci Resolve" / "Resolve.exe"
+
+
 def resolve_running() -> bool:
     if sys.platform == "darwin":
         pat = "DaVinci Resolve.app/Contents/MacOS/Resolve"
         return subprocess.run(["pgrep", "-f", pat], capture_output=True).returncode == 0
-    if os.name == "nt":   # nicht geprüft
-        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Resolve.exe"], capture_output=True, text=True)
-        return "Resolve.exe" in out.stdout
+    if os.name == "nt":   # nicht mit echtem Resolve geprüft
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Resolve.exe", "/NH", "/FO", "CSV"],
+                             capture_output=True, text=True, creationflags=_NO_WINDOW)
+        return '"resolve.exe"' in out.stdout.lower()
     return subprocess.run(["pgrep", "-x", "resolve"], capture_output=True).returncode == 0
+
+
+def _start_windows() -> subprocess.Popen:
+    exe = resolve_exe()
+    if not exe.exists():
+        raise Abbruch(f"Resolve nicht gefunden: {exe}\nPfad zu Resolve.exe in der Umgebungsvariable RESOLVE_APP angeben.")
+    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    try:
+        return subprocess.Popen([str(exe)], cwd=str(exe.parent), creationflags=flags, close_fds=True)
+    except OSError as e:
+        raise Abbruch(f"Resolve konnte nicht gestartet werden ({exe}): {e}")
+
+
+def _wait_until_closed() -> None:
+    # Resolve schreibt evtl. noch kurz nach dem Schließen des Fensters
+    for _ in range(60):
+        if not resolve_running():
+            return
+        time.sleep(1)
+    raise Abbruch("Resolve läuft nach 60 s immer noch. Bitte beenden und dann 'ende' ausführen.")
 
 
 def launch_resolve_and_wait() -> None:
@@ -102,13 +136,15 @@ def launch_resolve_and_wait() -> None:
         r = subprocess.run(["open", "-W", "-a", app])
         if r.returncode:
             raise Abbruch(f"Resolve konnte nicht gestartet werden (open -a '{app}').")
-        # open -W kehrt zurück, wenn die App beendet ist; Resolve schreibt evtl. noch kurz nach
-        for _ in range(60):
-            if not resolve_running():
-                return
-            time.sleep(1)
-        raise Abbruch("Resolve läuft nach 60 s immer noch. Bitte beenden und dann 'ende' ausführen.")
-    raise Abbruch("Automatischer Start nur auf macOS umgesetzt. Nutze --ohne-resolve und danach 'ende'.")
+        _wait_until_closed()
+        return
+    if os.name == "nt":
+        print(f"Starte {resolve_exe()} … (dieses Fenster wartet, bis Resolve beendet ist)")
+        _start_windows().wait()
+        time.sleep(2)
+        _wait_until_closed()
+        return
+    raise Abbruch("Automatischer Start nur auf macOS und Windows umgesetzt. Nutze --ohne-resolve und danach 'ende'.")
 
 
 def need_resolve_closed() -> None:
@@ -118,7 +154,7 @@ def need_resolve_closed() -> None:
 
 def resolve_version(o: Orte) -> str:
     try:
-        for line in o.pref(".version").read_text().splitlines():
+        for line in o.pref(".version").read_text(encoding="utf-8", errors="replace").splitlines():
             if line.startswith("Resolve.Version="):
                 return line.split("=", 1)[1].strip()
     except OSError:
@@ -201,7 +237,7 @@ def keyboard_get(config: Path) -> dict[str, str]:
 
 
 def keyboard_set(config: Path, values: dict[str, str]) -> None:
-    txt = config.read_text(encoding="utf-8")
+    txt = config.read_text(encoding="utf-8", newline="")
     values = {k: v for k, v in values.items() if k in KEYBOARD_KEYS}
     if set(values) != set(KEYBOARD_KEYS):
         print("Warnung: Tastatur im Profil unvollständig – Tastatur nicht gesetzt.")
@@ -213,7 +249,7 @@ def keyboard_set(config: Path, values: dict[str, str]) -> None:
             print(f"Warnung: <{k}> nicht in config.user.xml – Tastatur nicht gesetzt.")
             return
     tmp = config.with_name(config.name + ".tmp")
-    tmp.write_text(txt, encoding="utf-8")
+    tmp.write_text(txt, encoding="utf-8", newline="")
     tmp.replace(config)
 
 
@@ -503,7 +539,10 @@ def launch_resolve() -> None:
         if subprocess.run(["open", "-a", app]).returncode:
             raise Abbruch(f"Resolve konnte nicht gestartet werden (open -a '{app}').")
         return
-    raise Abbruch("Automatischer Start nur auf macOS umgesetzt. Bitte Resolve selbst starten.")
+    if os.name == "nt":
+        _start_windows()
+        return
+    raise Abbruch("Automatischer Start nur auf macOS und Windows umgesetzt. Bitte Resolve selbst starten.")
 
 
 def cmd_neu(o: Orte, args) -> None:

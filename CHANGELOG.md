@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.2 – 2026-11-28
+- Windows-Build (GitHub Actions, `packaging/build_win.bat`), Starter `Resolve Profile.bat`.
+- Windows: Resolve.exe starten (Standard `C:\Program Files\Blackmagic Design\DaVinci Resolve\Resolve.exe`,
+  sonst `RESOLVE_APP`), laufendes Resolve per `tasklist` erkennen, Ordner im Explorer zeigen.
+- Zeilenenden von `UI.preset` und `config.user.xml` bleiben beim Schreiben exakt erhalten.
+- Nicht mit echtem Resolve unter Windows geprüft.
+
 ## 0.1 – 2026-11-28
 Erster Stand, getestet mit DaVinci Resolve Studio 21.2 auf macOS (Einzelbetrieb).
 - `uipreset.py`: UI.preset und Workspace-Exporte exakt lesen/schreiben (byte-genauer Roundtrip).

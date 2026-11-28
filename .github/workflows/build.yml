@@ -1,0 +1,77 @@
+name: Build Windows
+
+# Manuell (Actions -> Build Windows -> Run workflow): baut und legt das Ergebnis als Artefakt ab.
+# Mit Tag (git tag v0.2 && git push origin v0.2): baut zusätzlich und hängt das Windows-ZIP ans GitHub-Release.
+# Vorher __version__ in launcher.py erhöhen – Tag und Version müssen übereinstimmen.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Abhängigkeiten
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt "pyinstaller>=6.6"
+      - name: Test
+        run: |
+          python tests/test_launcher.py
+          python tests/test_gui.py
+      - name: Version lesen
+        id: ver
+        shell: bash
+        run: echo "v=$(python -c 'from launcher import __version__; print(__version__)')" >> "$GITHUB_OUTPUT"
+      - name: Tag und Version vergleichen
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_NAME" != "v${{ steps.ver.outputs.v }}" ]; then
+            echo "Tag $GITHUB_REF_NAME passt nicht zu __version__ ${{ steps.ver.outputs.v }}"; exit 1
+          fi
+      - name: PyInstaller
+        run: python -m PyInstaller packaging/ResolveProfile.spec --noconfirm --distpath dist/v${{ steps.ver.outputs.v }} --workpath build
+      - name: Selbsttest der gepackten App
+        shell: pwsh
+        run: |
+          $prefs = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\prefs"
+          $env:RESOLVE_PREFS = $prefs.FullName
+          $env:RESOLVE_PROFILE_DIR = "$env:RUNNER_TEMP\ablage"
+          $p = Start-Process -FilePath "dist\v${{ steps.ver.outputs.v }}\Resolve Profile\Resolve Profile.exe" -ArgumentList "--selbsttest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Error "Selbsttest: Exitcode $($p.ExitCode)"; exit 1 }
+          Write-Host "Selbsttest ok"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        continue-on-error: true
+        with:
+          name: ResolveProfile-windows
+          path: dist/v${{ steps.ver.outputs.v }}/Resolve Profile
+      - name: ZIP für das Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: Compress-Archive -Path "dist/v${{ steps.ver.outputs.v }}/Resolve Profile" -DestinationPath Resolve_Profile_v${{ steps.ver.outputs.v }}_Windows.zip
+      - name: Release anlegen oder ergänzen
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          zip="Resolve_Profile_v${{ steps.ver.outputs.v }}_Windows.zip"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$zip" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$zip" --title "Resolve Profile ${{ steps.ver.outputs.v }}" --notes "**Windows:** ZIP entpacken (den ganzen Ordner behalten) und \`Resolve Profile.exe\` starten. Nicht signiert – SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“."
+          fi

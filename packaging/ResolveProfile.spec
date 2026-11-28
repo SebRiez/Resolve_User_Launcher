@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 # PyInstaller-Build von Resolve Profile (macOS: "Resolve Profile.app").
-# Aufruf über packaging/build_mac.command.
+# Aufruf über packaging/build_mac.command bzw. packaging\build_win.bat (oder GitHub Actions).
 import sys
 from pathlib import Path
 
@@ -24,6 +24,7 @@ exe = EXE(
     name="Resolve Profile",
     console=False,
     upx=False,
+    icon=str(ROOT / "packaging" / "icon" / "icon.ico") if sys.platform == "win32" else None,
 )
 coll = COLLECT(exe, a.binaries, a.datas, upx=False, name="Resolve Profile")
 
