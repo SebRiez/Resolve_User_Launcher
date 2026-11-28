@@ -8,6 +8,6 @@ dist/
 .idea/
 
 # Lokale Testdaten mit echten Resolve-Einstellungen – nicht ins Repo
-snapshots/
+/snapshots/
 bericht_*.txt
-export/
+/export/
