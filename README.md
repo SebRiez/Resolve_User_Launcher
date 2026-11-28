@@ -36,7 +36,7 @@ z. B. auf ein NAS). Resolve muss beim Wechsel geschlossen sein.
 3. `.venv/bin/pip install -r requirements.txt`
 4. Starten: Doppelklick auf `Resolve Profile.command` oder `.venv/bin/python launcher_gui.py`
 
-Windows: `py -3.12 -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt`, Start mit `Resolve Profile.bat`.
+Windows: `py -3.13 -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt`, Start mit `Resolve Profile.bat`.
 
 ## Testen
 

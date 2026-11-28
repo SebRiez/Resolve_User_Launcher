@@ -237,7 +237,8 @@ def keyboard_get(config: Path) -> dict[str, str]:
 
 
 def keyboard_set(config: Path, values: dict[str, str]) -> None:
-    txt = config.read_text(encoding="utf-8", newline="")
+    with open(config, encoding="utf-8", newline="") as f:   # Zeilenenden unverändert
+        txt = f.read()
     values = {k: v for k, v in values.items() if k in KEYBOARD_KEYS}
     if set(values) != set(KEYBOARD_KEYS):
         print("Warnung: Tastatur im Profil unvollständig – Tastatur nicht gesetzt.")
@@ -249,7 +250,8 @@ def keyboard_set(config: Path, values: dict[str, str]) -> None:
             print(f"Warnung: <{k}> nicht in config.user.xml – Tastatur nicht gesetzt.")
             return
     tmp = config.with_name(config.name + ".tmp")
-    tmp.write_text(txt, encoding="utf-8", newline="")
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(txt)
     tmp.replace(config)
 
 

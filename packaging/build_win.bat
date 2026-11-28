@@ -5,7 +5,7 @@ setlocal
 cd /d "%~dp0.."
 set "VPY=.venv\Scripts\python.exe"
 if not exist "%VPY%" (
-    echo Erst einrichten: py -3.12 -m venv .venv  und  .venv\Scripts\pip install -r requirements.txt
+    echo Erst einrichten: py -3.13 -m venv .venv  und  .venv\Scripts\pip install -r requirements.txt
     pause
     exit /b 1
 )

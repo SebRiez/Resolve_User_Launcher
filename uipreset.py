@@ -31,7 +31,8 @@ class Entry:
 
 
 def _read_hex(path: Path, header: str) -> bytes:
-    text = path.read_text(encoding="utf-8", newline="")
+    with open(path, encoding="utf-8", newline="") as f:   # Zeilenenden unverändert
+        text = f.read()
     first, _, rest = text.partition("\n")
     if first.strip() != header:
         raise FormatError(f"{path.name}: Kopfzeile '{header}' erwartet, gefunden '{first[:40]}'")
@@ -127,5 +128,6 @@ def export_filename(name: str) -> str:
 
 def _atomic_write(path: Path, text: str) -> None:
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8", newline="")
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
     tmp.replace(path)
