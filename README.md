@@ -42,10 +42,11 @@ Windows: `py -3.13 -m venv .venv`, `.venv\Scripts\pip install -r requirements.tx
 
 ```
 .venv/bin/python tests/test_launcher.py
+.venv/bin/python tests/test_snap.py
 QT_QPA_PLATFORM=offscreen .venv/bin/python tests/test_gui.py
 ```
 Die Tests arbeiten mit Auszügen echter Resolve-Dateien in `tests/fixtures/`; Resolve wird nicht angefasst.
-Handtests mit echtem Resolve: [docs/handtests/](docs/handtests/).
+Handtests mit echtem Resolve: [docs/handtests/](docs/handtests/) – für Windows zuerst [TEST_WINDOWS.md](docs/handtests/TEST_WINDOWS.md).
 
 ## Build
 
@@ -64,7 +65,7 @@ Builds werden nie überschrieben. PySide6 bleibt unter 6.10 (ab 6.10 brauchen di
 | `uipreset.py` | Format von `UI.preset` und Workspace-Exporten |
 | `launcher.py` | Kernlogik und Kommandozeile |
 | `launcher_gui.py` | Oberfläche (PySide6) |
-| `resolve_snap.py` | Testwerkzeug: Schnappschüsse der Resolve-Einstellungen vergleichen |
+| `resolve_snap.py` | Testwerkzeug (macOS + Windows): Schnappschüsse der Resolve-Einstellungen vergleichen, `list` zeigt die Orte |
 | `packaging/` | PyInstaller-Spec, Build-Skripte (Mac/Windows), Icon |
 | `.github/workflows/build.yml` | Windows-Build in GitHub Actions |
 | `docs/` | Konzept, Handtest-Anleitungen |

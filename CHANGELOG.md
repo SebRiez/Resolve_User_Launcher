@@ -1,5 +1,10 @@
 # Änderungen
 
+## Unveröffentlicht
+- `resolve_snap.py` für Windows: Ordner unter `%APPDATA%`, `%LOCALAPPDATA%`, `%PROGRAMDATA%`, Registry-Export,
+  Windows-Pfade in `dblist.conf`, Zeilenenden bleiben erhalten; `list` zeigt, ob die Orte existieren.
+- Handtest `docs/handtests/TEST_WINDOWS.md`, Tests `tests/test_snap.py` (auch in GitHub Actions unter Windows).
+
 ## 0.2 – 2026-11-28
 - Windows-Build (GitHub Actions, `packaging/build_win.bat`), Starter `Resolve Profile.bat`.
 - Windows: Resolve.exe starten (Standard `C:\Program Files\Blackmagic Design\DaVinci Resolve\Resolve.exe`,

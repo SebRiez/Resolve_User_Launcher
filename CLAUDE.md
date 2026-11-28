@@ -13,7 +13,7 @@ Tastaturbelegung. Konzept und alle Befunde: `docs/KONZEPT.md`. Bedienung/Aufbau:
 - `UI.preset`: erster Eintrag `__CurrentPreset` (pro User), weitere = Layout-Presets (gemeinsam, Archiv als `*.preset`).
 - Version in `launcher.py` (`__version__`). Builds nach `dist/v<Version>/`, nie überschreiben, vor jedem Build Version erhöhen.
 - Windows-Build nur über GitHub Actions (Tag `v<Version>` = Release-ZIP) oder `packaging\build_win.bat`.
-  Windows-Pfade (Preferences, Resolve.exe) sind Annahmen – erst mit echtem Resolve prüfen (`resolve_snap.py` ist noch Mac-only).
+  Windows-Pfade (Preferences, Resolve.exe) sind Annahmen – erst mit echtem Resolve prüfen (Handtest `docs/handtests/TEST_WINDOWS.md` mit `resolve_snap.py`).
 - PySide6 `<6.10`. Nach dem Build alle Mach-O mit `vtool -show-build` prüfen (≤ 14.0).
 - Commits direkt auf `main`, klare deutsche Meldung, nur auf Sebs Wunsch. Versionen als Tag `v<Version>`.
 - `snapshots/`, `bericht_*.txt`, `export/` sind lokale Testdaten mit echten Einstellungen – nicht ins Repo.
@@ -22,6 +22,7 @@ Tastaturbelegung. Konzept und alle Befunde: `docs/KONZEPT.md`. Bedienung/Aufbau:
 ## Testen
 ```
 .venv/bin/python tests/test_launcher.py
+.venv/bin/python tests/test_snap.py
 QT_QPA_PLATFORM=offscreen .venv/bin/python tests/test_gui.py
 ```
 

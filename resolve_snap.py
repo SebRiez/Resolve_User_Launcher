@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Findet heraus, wo DaVinci Resolve eine Einstellung speichert.
 
-Ablauf:
+Ablauf (macOS: python3, Windows: py):
+    python3 resolve_snap.py list          # welche Ordner gesichert werden (und ob es sie gibt)
     python3 resolve_snap.py snap A        # Resolve beendet
     (Resolve starten, EINE Einstellung ändern, Resolve beenden)
     python3 resolve_snap.py snap B
@@ -9,6 +10,7 @@ Ablauf:
 
 Gesichert werden alle Orte, an denen Resolve Benutzerdaten ablegt (ohne LUTs, Logs, Caches
 mit Medien). Die Schnappschüsse landen in ./snapshots/<Name>/. Nur lesen, nie schreiben in Resolve-Ordner.
+Windows: zusätzlich Export der Registry (HKCU\\Software\\Blackmagic Design) als registry/HKCU_Blackmagic.reg.
 """
 from __future__ import annotations
 
@@ -27,33 +29,63 @@ from pathlib import Path
 HOME = Path.home()
 HERE = Path(__file__).resolve().parent
 SNAPS = HERE / "snapshots"
-PREFS = HOME / "Library/Preferences/Blackmagic Design/DaVinci Resolve"
-APPSUP = HOME / "Library/Application Support/Blackmagic Design/DaVinci Resolve"
+WINDOWS = os.name == "nt"
 
-SKIP_DIRS = {".LUT", "LUT", "logs", ".crashreport", "ProjectMetadataCache", "CacheClip", "Gallery"}
-SKIP_SUFFIX = {".log", ".png", ".jpg", ".dpx", ".cube"}
+if WINDOWS:   # Pfade angenommen, mit `list` prüfen
+    _APPDATA = Path(os.environ.get("APPDATA", HOME / "AppData/Roaming"))
+    _LOCAL = Path(os.environ.get("LOCALAPPDATA", HOME / "AppData/Local"))
+    _PROGDATA = Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData"))
+    PREFS = _APPDATA / "Blackmagic Design/DaVinci Resolve/Preferences"
+    APPSUP = _APPDATA / "Blackmagic Design/DaVinci Resolve/Support"
+    REG_KEY = r"HKCU\Software\Blackmagic Design"
+else:
+    PREFS = HOME / "Library/Preferences/Blackmagic Design/DaVinci Resolve"
+    APPSUP = HOME / "Library/Application Support/Blackmagic Design/DaVinci Resolve"
+PREFS = Path(os.environ.get("RESOLVE_PREFS") or PREFS)
+
+SKIP_DIRS = {".LUT", "LUT", "logs", "Logs", ".crashreport", "ProjectMetadataCache", "CacheClip", "Gallery",
+             "Resolve Disk Database"}          # Projektbibliotheken: nur die aktive über "library"
+SKIP_FILES = {".DS_Store", "desktop.ini", "Thumbs.db"}
+SKIP_SUFFIX = {".log", ".png", ".jpg", ".dpx", ".cube", ".dmp"}
 MAX_FILE = 200 * 1024 * 1024
 
 
 def active_library() -> Path | None:
     """Pfad der aktiven Disk-Projektbibliothek aus activedb.conf/dblist.conf."""
     try:
-        active = (PREFS / "activedb.conf").read_text().strip()   # z.B. "disk*:2026"
+        active = (PREFS / "activedb.conf").read_text(encoding="utf-8", errors="replace").strip()  # "disk*:2026"
         name = active.split(":", 1)[1]
-        for line in (PREFS / "dblist.conf").read_text().splitlines():
+        for line in (PREFS / "dblist.conf").read_text(encoding="utf-8", errors="replace").splitlines():
             if line.startswith(name + ":"):
-                return Path(line.split(":")[1])
+                return Path(db_path(line[len(name) + 1:]))
     except (OSError, IndexError):
         pass
     return None
 
 
+def db_path(rest: str) -> str:
+    """Pfad aus dem Rest einer dblist.conf-Zeile ("<Pfad>:<weitere Felder>").
+    Windows-Pfade enthalten selbst einen Doppelpunkt (C:\\…)."""
+    if re.match(r"[A-Za-z]:[\\/]", rest):
+        return rest[:2] + rest[2:].split(":")[0]
+    return rest.split(":")[0]
+
+
 def sources() -> dict[str, Path]:
-    src = {
-        "prefs": PREFS,
-        "appsupport": APPSUP,
-        "plist": HOME / "Library/Preferences/com.blackmagic-design.DaVinciResolve.plist",
-    }
+    if WINDOWS:
+        src = {
+            "prefs": PREFS,
+            "appsupport": APPSUP,
+            "appdata": _APPDATA / "Blackmagic Design",          # ohne DaVinci Resolve (oben schon dabei)
+            "localappdata": _LOCAL / "Blackmagic Design",
+            "programdata": _PROGDATA / "Blackmagic Design/DaVinci Resolve",
+        }
+    else:
+        src = {
+            "prefs": PREFS,
+            "appsupport": APPSUP,
+            "plist": HOME / "Library/Preferences/com.blackmagic-design.DaVinciResolve.plist",
+        }
     lib = active_library()
     if lib:
         src["library"] = lib
@@ -61,8 +93,25 @@ def sources() -> dict[str, Path]:
 
 
 def resolve_running() -> bool:
+    if WINDOWS:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Resolve.exe", "/NH", "/FO", "CSV"],
+                             capture_output=True, text=True)
+        return '"resolve.exe"' in out.stdout.lower()
     r = subprocess.run(["pgrep", "-f", "DaVinci Resolve.app/Contents/MacOS/Resolve"], capture_output=True)
     return r.returncode == 0
+
+
+def export_registry(dest: Path) -> int:
+    """Windows: Resolve-Schlüssel der Registry als .reg-Datei (UTF-16) sichern."""
+    if not WINDOWS:
+        return 0
+    target = dest / "registry" / "HKCU_Blackmagic.reg"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(["reg", "export", REG_KEY, str(target), "/y"], capture_output=True, text=True)
+    if r.returncode:
+        print(f"  Registry nicht gesichert ({REG_KEY}): {(r.stderr or r.stdout).strip()}")
+        return 0
+    return 1
 
 
 def snap(name: str, force: bool) -> None:
@@ -73,7 +122,8 @@ def snap(name: str, force: bool) -> None:
     if dest.exists():
         sys.exit(f"Schnappschuss '{name}' gibt es schon: {dest}")
     count = 0
-    for key, root in sources().items():
+    src = sources()
+    for key, root in src.items():
         if root.is_file():
             target = dest / key / root.name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -84,11 +134,13 @@ def snap(name: str, force: bool) -> None:
             print(f"  fehlt: {root}")
             continue
         for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS
-                           and not (key == "appsupport" and d == "Resolve Disk Database")]
+            here = Path(dirpath)
+            dirnames[:] = [d for d in dirnames
+                           if (key == "library" or d not in SKIP_DIRS)
+                           and not (key == "appdata" and here == root and d == "DaVinci Resolve")]
             for fn in filenames:
-                p = Path(dirpath) / fn
-                if p.suffix.lower() in SKIP_SUFFIX or fn == ".DS_Store":
+                p = here / fn
+                if p.suffix.lower() in SKIP_SUFFIX or fn in SKIP_FILES:
                     continue
                 try:
                     if p.stat().st_size > MAX_FILE:
@@ -100,14 +152,16 @@ def snap(name: str, force: bool) -> None:
                     count += 1
                 except OSError as e:
                     print(f"  nicht lesbar: {p} ({e})")
-    (dest / "_quellen.json").write_text(json.dumps({k: str(v) for k, v in sources().items()}, indent=1))
+    count += export_registry(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "_quellen.json").write_text(json.dumps({k: str(v) for k, v in src.items()}, indent=1), encoding="utf-8")
     print(f"Schnappschuss '{name}': {count} Dateien -> {dest}")
 
 
 # ---------------------------------------------------------------- Vergleich
 
 def files(root: Path) -> dict[str, Path]:
-    return {str(p.relative_to(root)): p for p in root.rglob("*")
+    return {p.relative_to(root).as_posix(): p for p in root.rglob("*")
             if p.is_file() and p.name != "_quellen.json"}
 
 
@@ -175,6 +229,8 @@ def text_of(p: Path) -> list[str] | None:
     data = p.read_bytes()
     if data.startswith(b"bplist"):
         return plistlib.dumps(plistlib.loads(data)).decode().splitlines()
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):          # UTF-16 mit BOM (z. B. .reg-Export)
+        return data.decode("utf-16", "replace").splitlines()
     try:
         txt = data.decode("utf-8")
     except UnicodeDecodeError:
@@ -229,10 +285,14 @@ def put(name: str, rels: list[str]) -> None:
     if resolve_running():
         sys.exit("Resolve läuft noch. Bitte beenden.")
     src_root = SNAPS / name
-    quellen = {k: Path(v) for k, v in json.loads((src_root / "_quellen.json").read_text()).items()}
+    quellen = {k: Path(v) for k, v in
+               json.loads((src_root / "_quellen.json").read_text(encoding="utf-8")).items()}
     plan = []
     for rel in rels:
+        rel = rel.replace("\\", "/")
         key, _, sub = rel.partition("/")
+        if key == "registry":
+            sys.exit("Registry wird nicht zurückgespielt. Bei Bedarf die .reg-Datei per Doppelklick importieren.")
         src = src_root / rel
         if key not in quellen or not src.is_file():
             sys.exit(f"Nicht im Schnappschuss '{name}': {rel}")
@@ -261,8 +321,8 @@ def set_keyboard(name: str) -> None:
     if resolve_running():
         sys.exit("Resolve läuft noch. Bitte beenden.")
     cfg = PREFS / "config.user.xml"
-    txt = cfg.read_text(encoding="utf-8")
-    pat = r"<CustomKeyboardPreset>[^<]*</CustomKeyboardPreset>"
+    txt = read_exact(cfg)
+    pat = r"<CustomKeyboardPreset>[^<]*</CustomKeyboardPreset>|<CustomKeyboardPreset\s*/>"
     if not re.search(pat, txt):
         sys.exit("Kein <CustomKeyboardPreset> in config.user.xml gefunden.")
     if name not in keyboard_text():
@@ -273,12 +333,23 @@ def set_keyboard(name: str) -> None:
     shutil.copy2(cfg, backup / cfg.name)
     old = re.search(pat, txt).group(0)
     new = f"<CustomKeyboardPreset>{name}</CustomKeyboardPreset>"
-    cfg.write_text(txt.replace(old, new, 1), encoding="utf-8")
+    write_exact(cfg, txt.replace(old, new, 1))
     print(f"  {old}\n->{new}\nVorherige Datei gesichert in {backup}")
 
 
+def read_exact(path: Path) -> str:
+    """Text lesen, ohne Zeilenenden zu übersetzen (Windows: CRLF bleibt CRLF)."""
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def write_exact(path: Path, text: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+
 def read_hexfile(path: Path, header: str) -> bytes:
-    lines = path.read_text(encoding="utf-8").split("\n")
+    lines = read_exact(path).split("\n")
     if lines[0].strip() != header:
         sys.exit(f"{path}: erwartet Kopfzeile '{header}', gefunden '{lines[0][:40]}'")
     return bytes.fromhex("".join(l.strip() for l in lines[1:]))
@@ -315,7 +386,7 @@ def build_ui(current: Path, presets: list[Path]) -> None:
     backup = SNAPS / f"_vor_ui_{stamp}" / "prefs"
     backup.mkdir(parents=True)
     shutil.copy2(target, backup / target.name)
-    target.write_text("UI_Persistence\n" + data.hex(), encoding="utf-8")
+    write_exact(target, "UI_Persistence\n" + data.hex())
     print(f"UI.preset geschrieben: {', '.join(names)} ({len(data)} B)\nVorherige Datei gesichert in {backup}")
 
 
@@ -338,7 +409,14 @@ def main() -> None:
         diff(args[1], args[2], max_lines=60)
     elif args == ["list"]:
         for k, v in sources().items():
-            print(f"{k:11} {v}")
+            print(f"{k:13} {'ok   ' if v.exists() else 'FEHLT'} {v}")
+        if WINDOWS:
+            r = subprocess.run(["reg", "query", REG_KEY], capture_output=True)
+            print(f"{'registry':13} {'ok   ' if r.returncode == 0 else 'FEHLT'} {REG_KEY}")
+        ver = PREFS / ".version"
+        if ver.exists():
+            print("Resolve-Version:", ver.read_text(encoding="utf-8", errors="replace").strip().replace("\n", " | "))
+        print("Resolve läuft." if resolve_running() else "Resolve läuft nicht.")
     else:
         print(__doc__)
 

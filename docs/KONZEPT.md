@@ -117,5 +117,5 @@ Neuer User: Kopie eines vorhandenen Profils oder Resolve-Standard (Reset UI Layo
 ## Nächste Schritte (Vorschlag)
 
 1. Entscheiden: nur Mac oder auch Windows; Profil-Ordner lokal oder NAS.
-2. Windows-Test mit `resolve_snap.py` (Pfade anpassen) – gleiche Testreihe.
+2. Windows-Test mit `resolve_snap.py` – Anleitung `docs/handtests/TEST_WINDOWS.md`.
 3. ~~Launcher als Prototyp: Kommandozeile, danach Oberfläche~~ – erledigt (v0.1).

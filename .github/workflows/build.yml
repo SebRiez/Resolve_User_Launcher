@@ -30,6 +30,7 @@ jobs:
       - name: Test
         run: |
           python tests/test_launcher.py
+          python tests/test_snap.py
           python tests/test_gui.py
       - name: Version lesen
         id: ver
