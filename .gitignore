@@ -1,0 +1,13 @@
+# Umgebung / Build
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+.DS_Store
+.idea/
+
+# Lokale Testdaten mit echten Resolve-Einstellungen – nicht ins Repo
+snapshots/
+bericht_*.txt
+export/

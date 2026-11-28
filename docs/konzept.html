@@ -1,0 +1,254 @@
+<title>Resolve Profil-Launcher</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: eine Lesespalte (~70ch) wie ein technisches Datenblatt; Tabellen und Diagramme dürfen breiter scrollen. */
+:root {
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --ink: #1b2025;
+  --muted: #59636d;
+  --line: #d9dee3;
+  --accent: #0f766e;
+  --accent-soft: #e2f2f0;
+  --ok: #1f7a3a;
+  --ok-soft: #e3f3e7;
+  --open: #9a5b00;
+  --open-soft: #fbeed6;
+  --code-bg: #eef1f3;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121619; --surface: #1a1f23; --ink: #e6eaed; --muted: #9aa5ae; --line: #2c343a;
+    --accent: #4fd1c0; --accent-soft: #163633; --ok: #6fd38c; --ok-soft: #173322;
+    --open: #f0b54a; --open-soft: #3a2c12; --code-bg: #20262b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121619; --surface: #1a1f23; --ink: #e6eaed; --muted: #9aa5ae; --line: #2c343a;
+  --accent: #4fd1c0; --accent-soft: #163633; --ok: #6fd38c; --ok-soft: #173322;
+  --open: #f0b54a; --open-soft: #3a2c12; --code-bg: #20262b; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+}
+.wrap {
+  max-width: 820px; margin: 0 auto;
+  padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 44px;
+}
+header { display: flex; flex-direction: column; gap: 10px; }
+.eyebrow {
+  font-family: var(--font-mono); font-size: 12.5px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--accent);
+}
+h1, h2, h3 { font-family: var(--font-head); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(30px, 6vw, 42px); font-weight: 700; }
+h2 { font-size: 24px; font-weight: 700; }
+h3 { font-size: 17px; font-weight: 600; font-family: var(--font-body); }
+p { margin: 0; max-width: 68ch; }
+.lead { font-size: 18px; color: var(--muted); }
+.meta { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 14px; }
+code, .mono { font-family: var(--font-mono); font-size: .88em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre {
+  margin: 0; background: var(--code-bg); border-radius: 8px; padding: 14px 16px;
+  font-family: var(--font-mono); font-size: 13.5px; line-height: 1.55; overflow-x: auto;
+}
+ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 68ch; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th {
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--muted); font-weight: 500; background: var(--bg);
+}
+tr:last-child td { border-bottom: 0; }
+.pill {
+  display: inline-block; font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+}
+.pill.user { background: var(--accent-soft); color: var(--accent); }
+.pill.shared { background: var(--code-bg); color: var(--muted); }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.open { background: var(--open-soft); color: var(--open); }
+.note {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 8px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;
+}
+.never { border-color: var(--open); }
+.never strong { color: var(--open); }
+.flow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.phase {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.phase h3 { display: flex; align-items: center; gap: 8px; }
+.phase ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.tag { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid2 > * { min-width: 0; }
+.edge { display: flex; flex-direction: column; gap: 10px; }
+.edge dl { margin: 0; display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 10px 18px; }
+.edge dt { font-weight: 600; }
+.edge dd { margin: 0; color: var(--ink); min-width: 0; }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 640px) {
+  .flow, .grid2 { grid-template-columns: 1fr; }
+  .edge dl { grid-template-columns: 1fr; gap: 2px 0; }
+  .edge dd { margin-bottom: 10px; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Konzept · Stand 28.11.2026</div>
+    <h1>Resolve Profil-Launcher</h1>
+    <p class="lead">Mehrere User, ein DaVinci Resolve: Jeder bekommt beim Start seine eigene Oberfläche, Layout- und Tastatur-Presets liegen in einem gemeinsamen Archiv.</p>
+    <p class="meta">Getestet mit DaVinci Resolve Studio 21.2 · macOS · Einzelbetrieb</p>
+  </header>
+
+  <section>
+    <h2>Grundsatz</h2>
+    <p>Resolve hat für diese Einstellungen keine API und keinen Einstiegspunkt im Projektmanager. Die Einstellungen liegen aber in wenigen Dateien, die Resolve beim Start liest und beim Beenden schreibt. Ein kleines Startprogramm <strong>vor</strong> Resolve setzt diese Dateien pro User zusammen, startet Resolve und sichert nach dem Beenden zurück.</p>
+  </section>
+
+  <section>
+    <h2>Was wohin gehört</h2>
+    <p class="meta">~/Library/Preferences/Blackmagic Design/DaVinci Resolve/</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Einstellung</th><th>Datei</th><th>Gilt</th><th>Verfahren</th><th>Test</th></tr></thead>
+        <tbody>
+          <tr><td>Fensterlayout, aktuelle Spaltenansicht der Bins</td><td><code>UI.preset</code> · Eintrag <code>__CurrentPreset</code></td><td><span class="pill user">pro User</span></td><td>Eintrag herauslösen und einsetzen</td><td><span class="pill ok">geprüft</span></td></tr>
+          <tr><td>Layout-Presets (Workspace → Layout Presets)</td><td><code>UI.preset</code> · weitere Einträge</td><td><span class="pill shared">gemeinsam</span></td><td>Exporte <code>*.preset</code> anhängen</td><td><span class="pill ok">geprüft</span></td></tr>
+          <tr><td>Gespeicherte Spalten-Layouts (Load Custom Layout)</td><td><code>user.data.xml</code></td><td><span class="pill user">pro User</span></td><td>ganze Datei tauschen</td><td><span class="pill ok">geprüft</span></td></tr>
+          <tr><td>Tastatur-Presets</td><td><code>keyboard.preset.xml</code></td><td><span class="pill shared">gemeinsam</span></td><td>bleibt unverändert</td><td><span class="pill ok">geprüft</span></td></tr>
+          <tr><td>Aktives Tastatur-Preset</td><td><code>config.user.xml</code> · <code>&lt;CustomKeyboardPreset&gt;</code></td><td><span class="pill user">pro User</span></td><td>nur diese Zeile setzen</td><td><span class="pill ok">geprüft</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note never">
+      <p><strong>Nie anfassen:</strong> <code>dblist.conf</code>, <code>activedb.conf</code> (Projektbibliotheken), Lizenzdateien, Projektdatenbanken. Timelines, Bins und Clips gehören zum Projekt, nicht zum Profil.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Dateiformat UI.preset</h2>
+    <p>Beide Dateien sind Text: eine Kopfzeile, dann eine lange Hex-Zeile. Darin stehen hintereinander die Einträge, Namen in UTF-16.</p>
+    <pre>UI_Persistence
+&lt;Hex&gt; = uint32 Version (2) · uint32 Anzahl · Einträge
+         Eintrag = uint32 Namenslänge · Name · Layoutdaten
+         1. Eintrag immer __CurrentPreset
+
+PresetType: UIPreset                 ← Export „&lt;Name&gt; Workspace.preset“
+&lt;Hex&gt; = uint32 Version (2) · genau ein Eintrag</pre>
+    <p>Der Export-Eintrag ist byte-gleich mit dem Eintrag in <code>UI.preset</code>. Eine zusammengesetzte Datei aus dem <code>__CurrentPreset</code> eines Users und einem Export hat Resolve angenommen: richtiges Layout, Preset im Menü, Load Preset funktioniert. Beim Beenden schreibt Resolve den Preset-Eintrag unverändert zurück.</p>
+  </section>
+
+  <section>
+    <h2>Ablauf</h2>
+    <div class="flow">
+      <div class="phase">
+        <h3>Vor dem Start <span class="tag">Launcher</span></h3>
+        <ol>
+          <li>User wählen, zuletzt benutzter vorausgewählt</li>
+          <li>Prüfen, dass Resolve nicht läuft</li>
+          <li>Aktuelle Dateien sichern (rotierend)</li>
+          <li><code>UI.preset</code> = Kopf + <code>__CurrentPreset</code> des Users + alle Archiv-Presets</li>
+          <li><code>user.data.xml</code> des Users einsetzen</li>
+          <li>Aktives Tastatur-Preset in <code>config.user.xml</code> setzen</li>
+          <li>Resolve starten, auf Prozessende warten</li>
+        </ol>
+      </div>
+      <div class="phase">
+        <h3>Nach dem Beenden <span class="tag">Launcher</span></h3>
+        <ol>
+          <li><code>__CurrentPreset</code> herauslösen: Die Einträge lassen sich exakt zerlegen (Name plus Qt-Map mit Text- und Byte-Werten)</li>
+          <li><code>user.data.xml</code> ins Profil zurück</li>
+          <li>Aktives Tastatur-Preset ins Profil</li>
+          <li>Neue oder geänderte Layout-Presets erkennen und fragen: ins Archiv übernehmen oder verwerfen</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ablage</h2>
+    <p>Lokal oder auf dem NAS, gleicher Aufbau:</p>
+    <pre>&lt;Profil-Ordner&gt;/
+  archiv/layouts/*.preset        gemeinsame Layout-Presets (Resolve-Export)
+  user/&lt;Name&gt;/current.preset      __CurrentPreset (UI.preset mit 1 Eintrag)
+  user/&lt;Name&gt;/user.data.xml
+  user/&lt;Name&gt;/profil.json        Tastatur-Preset, Anzeigename, zuletzt benutzt
+  sicherung/&lt;Zeit&gt;/              Stände vor jedem Start</pre>
+    <p>Ein neuer User startet als Kopie eines vorhandenen Profils oder mit dem Resolve-Standard (Reset UI Layout).</p>
+  </section>
+
+  <section class="edge">
+    <h2>Randfälle</h2>
+    <dl>
+      <dt>Resolve stürzt ab</dt>
+      <dd>Die Dateien enthalten dann den Stand vom Start. Merker „Sitzung offen“; beim nächsten Start fragen, ob der letzte Stand übernommen wird.</dd>
+      <dt>Resolve ohne Launcher gestartet</dt>
+      <dd>Die Dateien gehören dem zuletzt aktiven User. Beim nächsten Launcher-Start ihm zuordnen, nicht still überschreiben.</dd>
+      <dt>Ein Profil auf zwei Rechnern</dt>
+      <dd>Sperrdatei je Profil; ein zweiter Start nur lesend.</dd>
+      <dt>Resolve-Update</dt>
+      <dd>Version im Kopf von <code>UI.preset</code> und <code>.version</code> prüfen. Bei unbekannter Version nicht zusammensetzen, sondern warnen. Danach die Testreihe wiederholen.</dd>
+      <dt>Tastatur-Preset gelöscht</dt>
+      <dd>Steht der Name nicht mehr in <code>keyboard.preset.xml</code>: auf Standard zurückfallen und melden.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Bedienung</h2>
+    <ul>
+      <li><strong>Primär:</strong> eigenes Startprogramm (Python, PySide6) statt des Resolve-Symbols im Dock.</li>
+      <li><strong>Optional in Resolve:</strong> Skript „Benutzer wechseln“ unter Workspace → Scripts, das Resolve beendet und den Launcher öffnet. Ob <code>resolve.Quit()</code> dabei sauber speichert, ist zu prüfen.</li>
+      <li>Einen Knopf direkt im Projektmanager erlaubt Resolve nicht.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Offen</h2>
+    <div class="grid2">
+      <div class="note">
+        <h3><span class="pill open">nicht geprüft</span></h3>
+        <ul>
+          <li>Windows: Pfade (vermutlich <code>%APPDATA%\Blackmagic Design\DaVinci Resolve\Preferences\</code>) und Formate</li>
+          <li>Zusammenarbeit (Project Server, Blackmagic Cloud): gesperrte Bins haben eigene Spaltenlayouts, Ablage unbekannt</li>
+          <li>Weitere Kandidaten: Smart Bins und Filter, Metadaten-Ansichten, übrige Werte in <code>config.user.xml</code></li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3><span class="pill open">zu entscheiden</span></h3>
+        <ul>
+          <li><code>UI.preset</code> enthält auch Bedienoptionen (Audio-Scrubbing, Standardübergang). Sollen sie mit dem User wandern?</li>
+          <li>Nur Mac oder auch Windows?</li>
+          <li>Profil-Ordner lokal oder auf dem NAS?</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Nächste Schritte</h2>
+    <ol style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px; max-width:68ch;">
+      <li>Plattformen und Ablageort festlegen.</li>
+      <li>Windows-Test mit derselben Testreihe und angepassten Pfaden.</li>
+      <li>Launcher-Prototyp auf der Kommandozeile (<code>start &lt;User&gt;</code>), danach die Oberfläche.</li>
+    </ol>
+  </section>
+
+  <footer>Grundlage: Testreihen A–C, K0–K3, U0–U3, V0–V2, W0–W1, X0–X3 mit Schnappschuss-Vergleich (Werkzeug <code>resolve_snap.py</code>).</footer>
+</div>

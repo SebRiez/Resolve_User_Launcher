@@ -1,0 +1,28 @@
+# CLAUDE.md – Resolve User Launcher
+
+Projektkontext für Claude Code. Kommunikation mit Seb: **Deutsch**, knapp und direkt. Texte für Nutzer auf Deutsch.
+
+## Was ist das?
+Profil-Launcher für DaVinci Resolve: pro User eigenes Fensterlayout, Spaltenansicht, Spalten-Layouts und aktive
+Tastaturbelegung. Konzept und alle Befunde: `docs/KONZEPT.md`. Bedienung/Aufbau: `README.md`.
+
+## Regeln
+- Nie anfassen: `dblist.conf`, `activedb.conf`, Lizenzdateien, Projektdatenbanken. Tausch nur bei geschlossenem Resolve.
+- Tastatur: aktiv = `KeyboardMappings` (-1 eigenes Preset, 0 eingebautes) + `CustomKeyboardPreset`
+  (bei eingebautem leer als `<CustomKeyboardPreset/>`). `DefaultPreset` gehört zu HDR, **nicht** zur Tastatur.
+- `UI.preset`: erster Eintrag `__CurrentPreset` (pro User), weitere = Layout-Presets (gemeinsam, Archiv als `*.preset`).
+- Version in `launcher.py` (`__version__`). Builds nach `dist/v<Version>/`, nie überschreiben, vor jedem Build Version erhöhen.
+- PySide6 `<6.10`. Nach dem Build alle Mach-O mit `vtool -show-build` prüfen (≤ 14.0).
+- Commits direkt auf `main`, klare deutsche Meldung, nur auf Sebs Wunsch. Versionen als Tag `v<Version>`.
+- `snapshots/`, `bericht_*.txt`, `export/` sind lokale Testdaten mit echten Einstellungen – nicht ins Repo.
+  Tests nutzen `tests/fixtures/`.
+
+## Testen
+```
+.venv/bin/python tests/test_launcher.py
+QT_QPA_PLATFORM=offscreen .venv/bin/python tests/test_gui.py
+```
+
+## Nicht geprüft
+Windows, NAS mit mehreren Rechnern, andere eingebaute Tastatur-Presets (Avid/Premiere), Zusammenarbeit,
+Verhalten nach Resolve-Update, Doppelklick auf `.command`/.app auf fremdem Mac (unsigniert).
