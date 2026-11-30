@@ -11,7 +11,8 @@ from launcher import __version__   # noqa: E402
 a = Analysis(
     [str(ROOT / "launcher_gui.py")],
     pathex=[str(ROOT)],
-    datas=[(str(ROOT / "assets" / "icon.png"), "assets")],      # Fenstersymbol
+    datas=[(str(ROOT / "assets" / "icon.png"), "assets"),        # Fenstersymbol
+           (str(ROOT / "THIRD_PARTY_NOTICES.md"), ".")],         # MIT-Hinweis (keyboardpreset.py)
     hiddenimports=[],
     excludes=["tkinter", "matplotlib", "IPython", "pytest", "numpy",
               "PySide6.QtNetwork", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtSvg"],

@@ -1,6 +1,10 @@
 # Änderungen
 
 ## Unveröffentlicht
+- Tastatur-Presets werden exakt gelesen (`keyboardpreset.py`, übernommen aus OpenGate, MIT – siehe
+  THIRD_PARTY_NOTICES.md). Teilnamen gelten nicht mehr als vorhandenes Preset; bei unbekanntem Format Rückfall
+  auf die bisherige einfache Prüfung. `status` listet die Presets in Resolve, Oberfläche und `status` warnen,
+  wenn das Preset eines Profils fehlt.
 - **Fehler behoben:** Das Aufräumen der Sicherungen zählte entfernte Profile und `archiv_entfernt` mit und konnte
   sie – und die gerade angelegte Sicherung – löschen. Jetzt werden nur alte Start-Sicherungen aufgeräumt.
 - Vor jedem Überschreiben eines Profils wird dessen bisheriger Stand gesichert (`sicherung/profile/<User>/`, 20 je User).

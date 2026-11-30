@@ -30,7 +30,7 @@ Resolve quits.
 - No changes to Resolve itself: no plugins, no scripts inside Resolve, needs no Studio features.
 - Projects, databases and media are never touched.
 - A crash, or Resolve started without the launcher, is detected; the launcher asks instead of silently overwriting.
-- Hand-tested with real Resolve on the Mac (command line and interface), plus 27 automated tests that also
+- Hand-tested with real Resolve on the Mac (command line and interface), plus 30 automated tests that also
   run on Windows.
 
 ## Disadvantages and limits

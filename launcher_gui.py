@@ -322,6 +322,9 @@ class MainWindow(QMainWindow):
         self.detail_name.setText(u)
         info = [f"Tastatur: <b>{L.keyboard_label(prof)}</b>",
                 f"Zuletzt gesichert: {prof.get('gespeichert', '–')}"]
+        if L.keyboard_missing(self.o, prof):
+            info.append("<span style='color:#b45309'>Dieses Tastatur-Preset gibt es in Resolve nicht (mehr). "
+                        "Beim Start bleibt die Tastatur unverändert.</span>")
         if lock and lock.get("rechner") != L.socket.gethostname():   # eigene Sitzung zeigt das Banner
             info.append(f"<span style='color:#b45309'>Geöffnet auf {lock.get('rechner')} seit {lock.get('seit')}</span>")
         self.detail_info.setText("<br>".join(info))

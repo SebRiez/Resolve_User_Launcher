@@ -35,6 +35,7 @@ import sys
 import time
 from pathlib import Path
 
+import keyboardpreset as kp
 import uipreset as up
 
 __version__ = "0.2"         # Builds: dist/v<Version>/, nie überschreiben – vor jedem Build erhöhen
@@ -258,15 +259,29 @@ def keyboard_set(config: Path, values: dict[str, str]) -> None:
     tmp.replace(config)
 
 
-def keyboard_known(o: Orte, name: str) -> bool:
+def keyboard_presets(o: Orte) -> list[str] | None:
+    """Namen der eigenen Tastatur-Presets in Resolve (exakt gelesen). None = Datei fehlt oder unlesbar."""
     try:
-        t = o.pref("keyboard.preset.xml").read_text(encoding="utf-8")
-        m = re.search(r"<PresetListBA>([0-9a-f]*)</PresetListBA>", t)
-        if not m:
-            return False
-        return name.encode("utf-16-be") in bytes.fromhex(m.group(1))
+        return list(kp.read_presets(o.pref("keyboard.preset.xml")))
+    except (OSError, kp.InvalidPreset):
+        return None
+
+
+def keyboard_known(o: Orte, name: str) -> bool:
+    """Gibt es das eigene Tastatur-Preset `name` in Resolve? Exakter Namensvergleich.
+    Ist das Format unbekannt (z. B. nach einem Resolve-Update), Rückfall auf Suche nach dem Namen in den Daten."""
+    path = o.pref("keyboard.preset.xml")
+    try:
+        return name in kp.read_presets(path)
     except OSError:
         return False
+    except kp.InvalidPreset as e:
+        print(f"Hinweis: keyboard.preset.xml nicht genau lesbar ({e}) – vereinfachte Prüfung.")
+        try:
+            m = re.search(r"<PresetListBA>([0-9a-fA-F]*)</PresetListBA>", path.read_text(encoding="utf-8"))
+            return bool(m) and name.encode("utf-16-be") in bytes.fromhex(m.group(1))
+        except (OSError, ValueError):
+            return False
 
 
 # ------------------------------------------------------------------ Archiv
@@ -490,15 +505,28 @@ def cmd_status(o: Orte, args) -> None:
         extra = f", {len(park)} geparkte Presets" if park else ""
         lock = load_json(lock_path(o, u), None)
         extra += f", gesperrt von {lock['rechner']}" if lock else ""
+        if keyboard_missing(o, prof):
+            extra += ", Tastatur-Preset fehlt in Resolve"
         print(f"  {u:20} Tastatur: {tast}{extra}")
     names = list(archiv_entries(o))
     print("Layout-Archiv:  " + (", ".join(names) or "–"))
+    kb = keyboard_presets(o)
+    print("Tastatur-Presets in Resolve: " + ("nicht lesbar" if kb is None else (", ".join(kb) or "– (nur eingebaute)")))
 
 
 def list_users(o: Orte) -> list[str]:
     if not o.users.is_dir():
         return []
     return sorted((p.name for p in o.users.iterdir() if (p / "current.preset").exists()), key=str.lower)
+
+
+def keyboard_missing(o: Orte, prof: dict, presets: list[str] | None = None) -> bool:
+    """True, wenn das eigene Tastatur-Preset des Profils in Resolve nicht (mehr) existiert."""
+    custom = (prof.get("tastatur") or {}).get("CustomKeyboardPreset")
+    if not custom:
+        return False
+    presets = keyboard_presets(o) if presets is None else presets
+    return presets is not None and custom not in presets
 
 
 def keyboard_label(prof: dict) -> str:

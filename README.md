@@ -67,6 +67,7 @@ Builds werden nie überschrieben. PySide6 bleibt unter 6.10 (ab 6.10 brauchen di
 | Datei | Zweck |
 |---|---|
 | `uipreset.py` | Format von `UI.preset` und Workspace-Exporten |
+| `keyboardpreset.py` | Tastatur-Presets aus `keyboard.preset.xml` lesen (aus OpenGate, MIT, siehe `THIRD_PARTY_NOTICES.md`) |
 | `launcher.py` | Kernlogik und Kommandozeile |
 | `launcher_gui.py` | Oberfläche (PySide6) |
 | `resolve_snap.py` | Testwerkzeug (macOS + Windows): Schnappschüsse der Resolve-Einstellungen vergleichen, `list` zeigt die Orte |

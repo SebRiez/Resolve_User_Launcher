@@ -118,6 +118,16 @@ class TestGui(unittest.TestCase):
         self.assertIsNone(L.zustand(self.o)["sitzung"])
         self.assertTrue(self.w.btn_start.isEnabled())
 
+    def test_missing_keyboard_preset_warning(self):
+        self.w.run(L.create_profile, self.o, "Seb")
+        self.w.refresh()
+        self.assertNotIn("gibt es in Resolve nicht", self.w.detail_info.text())
+        prof = L.load_json(self.o.user("Seb") / "profil.json", {})
+        prof["tastatur"]["CustomKeyboardPreset"] = "Geloescht"
+        L.save_json(self.o.user("Seb") / "profil.json", prof)
+        self.w.refresh()
+        self.assertIn("gibt es in Resolve nicht", self.w.detail_info.text())
+
     def test_resolve_running_without_launcher(self):
         self.w.run(L.create_profile, self.o, "Seb")
         self.running = True

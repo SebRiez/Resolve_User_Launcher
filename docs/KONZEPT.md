@@ -93,7 +93,8 @@ Neuer User: Kopie eines vorhandenen Profils oder Resolve-Standard (Reset UI Layo
   Hinweis oben, Profile gesperrt; nach dem Beenden automatisches Sichern, Rückfragen als Dialog.
 - Sicherungen: vor jedem Start (letzte 20), vor jedem Überschreiben eines Profils (`sicherung/profile/<User>/`,
   letzte 20 je User); entfernte Profile/Presets werden nie aufgeräumt.
-- Tests: `tests/test_launcher.py` (16), `tests/test_gui.py` (7, offscreen). Handtests mit echtem
+- Tastatur-Presets werden exakt gelesen (`keyboardpreset.py`, aus OpenGate übernommen).
+- Tests: `tests/test_launcher.py` (18), `tests/test_snap.py` (4), `tests/test_gui.py` (8, offscreen). Handtests mit echtem
   Resolve bestanden (Kommandozeile: Wechsel Seb/User2; Oberfläche: Start, Beenden, automatisches Sichern).
 - macOS-App: `dist/v0.1/Resolve Profile.app` (74 MB, unsigniert, ab macOS 14), gebaut mit `packaging/build_mac.command`.
 

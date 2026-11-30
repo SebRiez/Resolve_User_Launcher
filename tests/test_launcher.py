@@ -202,6 +202,42 @@ class TestLauncher(Base):
         self.assertIn("Gibt_es_nicht", out)
         self.assertEqual(self.keyboard(), "aufSchnitt_01")
 
+    def test_keyboard_presets_exact(self):
+        """Preset-Namen werden exakt gelesen – Teilnamen gelten nicht als vorhanden."""
+        import keyboardpreset as kp
+        p = kp.read_presets(SNAP / "K2/prefs/keyboard.preset.xml")
+        self.assertEqual(list(p), ["aufSchnitt_01", "Test_User2"])
+        self.assertEqual(p["Test_User2"].base, "DaVinci Resolve")
+        self.assertGreater(len(p["Test_User2"].commands), 1000)
+        o = L.Orte(self.root, self.prefs)
+        self.assertTrue(L.keyboard_known(o, "Test_User2"))
+        self.assertFalse(L.keyboard_known(o, "Test_User"))          # früher: Treffer per Teilstring
+        self.assertFalse(L.keyboard_known(o, "Add Marker"))         # Befehlsname, kein Preset
+        self.assertEqual(L.keyboard_presets(o), ["aufSchnitt_01", "Test_User2"])
+        self.assertTrue(L.keyboard_missing(o, {"tastatur": {"CustomKeyboardPreset": "Weg"}}))
+        self.assertFalse(L.keyboard_missing(o, {"tastatur": {"KeyboardMappings": "0", "CustomKeyboardPreset": ""}}))
+        self.assertIn("Tastatur-Presets in Resolve: aufSchnitt_01, Test_User2", self.run_cli("status"))
+
+    def test_keyboard_unknown_format_falls_back(self):
+        """Unbekanntes Format (z. B. nach Update): Rückfall auf einfache Suche, Hinweis, kein Absturz."""
+        import keyboardpreset as kp
+        f = self.prefs / "keyboard.preset.xml"
+        hexdata = "00000002" + "Test_User2".encode("utf-16-be").hex()      # Version 2 = unbekannt
+        f.write_text(f"<SmKeyboardPresetList><PresetListBA>{hexdata}</PresetListBA></SmKeyboardPresetList>")
+        with self.assertRaises(kp.InvalidPreset):
+            kp.read_presets(f)
+        o = L.Orte(self.root, self.prefs)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertTrue(L.keyboard_known(o, "Test_User2"))
+        self.assertIn("vereinfachte Prüfung", out.getvalue())
+        self.assertIsNone(L.keyboard_presets(o))
+        self.assertFalse(L.keyboard_missing(o, {"tastatur": {"CustomKeyboardPreset": "Weg"}}))   # unbekannt ≠ fehlt
+        for bad in ("kein xml", "<Falsch/>", "<SmKeyboardPresetList><PresetListBA>0000000</PresetListBA></SmKeyboardPresetList>"):
+            f.write_text(bad)
+            with self.assertRaises(kp.InvalidPreset):
+                kp.read_presets(f)
+
     def test_builtin_keyboard_roundtrip(self):
         # Resolve schreibt beim eingebauten Preset KeyboardMappings=0 und <CustomKeyboardPreset/>
         self.run_cli("neu", "Seb")

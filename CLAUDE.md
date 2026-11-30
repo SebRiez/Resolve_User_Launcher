@@ -10,6 +10,9 @@ Tastaturbelegung. Konzept und alle Befunde: `docs/KONZEPT.md`. Bedienung/Aufbau:
 - Nie anfassen: `dblist.conf`, `activedb.conf`, Lizenzdateien, Projektdatenbanken. Tausch nur bei geschlossenem Resolve.
 - Tastatur: aktiv = `KeyboardMappings` (-1 eigenes Preset, 0 eingebautes) + `CustomKeyboardPreset`
   (bei eingebautem leer als `<CustomKeyboardPreset/>`). `DefaultPreset` gehört zu HDR, **nicht** zur Tastatur.
+  Preset-Namen exakt über `keyboardpreset.py` (aus OpenGate, MIT – Hinweis in THIRD_PARTY_NOTICES.md erhalten).
+  OpenGate selbst: Plugin in Resolve, hat keinen Profilwechsel (`Profile.json` kennt nur `first-install-preview`);
+  seine Dateien liegen in `~/Library/Application Support/Unbound/` – bei Bedarf je User mittauschen (nicht umgesetzt).
 - `UI.preset`: erster Eintrag `__CurrentPreset` (pro User), weitere = Layout-Presets (gemeinsam, Archiv als `*.preset`).
 - Version in `launcher.py` (`__version__`). Builds nach `dist/v<Version>/`, nie überschreiben, vor jedem Build Version erhöhen.
 - Windows-Build nur über GitHub Actions (Tag `v<Version>` = Release-ZIP) oder `packaging\build_win.bat`.

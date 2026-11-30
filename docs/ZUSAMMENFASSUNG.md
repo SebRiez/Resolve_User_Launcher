@@ -30,7 +30,7 @@ und sichert nach dem Beenden den neuen Stand ins Profil zurück.
 - Kein Eingriff in Resolve: keine Plugins, keine Skripte in Resolve, braucht keine Studio-Funktionen.
 - Projekte, Datenbanken und Medien werden nie angefasst.
 - Absturz oder Start von Resolve ohne Launcher werden erkannt; der Launcher fragt nach, statt still zu überschreiben.
-- Mit echtem Resolve am Mac von Hand getestet (Kommandozeile und Oberfläche), dazu 27 automatische Tests,
+- Mit echtem Resolve am Mac von Hand getestet (Kommandozeile und Oberfläche), dazu 30 automatische Tests,
   die auch unter Windows laufen.
 
 ## Nachteile und Grenzen
