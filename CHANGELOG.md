@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.3 – 2026-11-30
 - Tastatur-Presets werden exakt gelesen (`keyboardpreset.py`, übernommen aus OpenGate, MIT – siehe
   THIRD_PARTY_NOTICES.md). Teilnamen gelten nicht mehr als vorhandenes Preset; bei unbekanntem Format Rückfall
   auf die bisherige einfache Prüfung. `status` listet die Presets in Resolve, Oberfläche und `status` warnen,

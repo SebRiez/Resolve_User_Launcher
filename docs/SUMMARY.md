@@ -1,6 +1,6 @@
 # Resolve User Launcher – Summary
 
-As of 30 Nov 2026 · Version 0.2 (+ backup fixes) · tested with DaVinci Resolve Studio 21.2 on macOS
+As of 30 Nov 2026 · Version 0.3 · tested with DaVinci Resolve Studio 21.2 on macOS
 
 ## What it is
 

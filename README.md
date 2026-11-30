@@ -9,7 +9,7 @@ gewählten Users zusammen, startet Resolve und sichert nach dem Beenden zurück.
 
 **Zusammenfassung mit Vor- und Nachteilen und Schutz vor Datenverlust:** [deutsch (PDF)](docs/ZUSAMMENFASSUNG.pdf) · [English (PDF)](docs/SUMMARY.pdf) – Quelltext [ZUSAMMENFASSUNG.md](docs/ZUSAMMENFASSUNG.md) / [SUMMARY.md](docs/SUMMARY.md), PDFs neu erzeugen mit `python docs/make_pdf.py` (braucht `reportlab`).
 
-Stand: Version 0.2, getestet mit Resolve Studio 21.2 auf macOS. Windows-Build vorhanden, aber **nicht mit echtem Resolve geprüft**.
+Stand: Version 0.3, getestet mit Resolve Studio 21.2 auf macOS. Windows-Build vorhanden, aber **nicht mit echtem Resolve geprüft**.
 
 ## Benutzung
 

@@ -38,7 +38,7 @@ from pathlib import Path
 import keyboardpreset as kp
 import uipreset as up
 
-__version__ = "0.2"         # Builds: dist/v<Version>/, nie überschreiben – vor jedem Build erhöhen
+__version__ = "0.3"         # Builds: dist/v<Version>/, nie überschreiben – vor jedem Build erhöhen
 TESTED_VERSION = "21.2"
 KEEP_BACKUPS = 20           # Sicherungen der Resolve-Dateien vor jedem Start (nur diese werden aufgeräumt)
 KEEP_PROFILE_VERSIONS = 20  # frühere Stände je Profil (sicherung/profile/<User>/)
