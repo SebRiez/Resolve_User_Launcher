@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+- Windows-Testanleitung `docs/handtests/TEST_WINDOWS.md` für Version 0.3: Teil A (Speicherorte mit `resolve_snap.py`),
+  Teil B (Launcher-App: Profilwechsel, Sicherungen, Warnung bei fehlendem Tastatur-Preset).
+
 ## 0.3 – 2026-11-30
 - Tastatur-Presets werden exakt gelesen (`keyboardpreset.py`, übernommen aus OpenGate, MIT – siehe
   THIRD_PARTY_NOTICES.md). Teilnamen gelten nicht mehr als vorhandenes Preset; bei unbekanntem Format Rückfall
