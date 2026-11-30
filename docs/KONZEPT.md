@@ -91,7 +91,9 @@ Neuer User: Kopie eines vorhandenen Profils oder Resolve-Standard (Reset UI Layo
 - Oberfläche: Profile links (Neu, Entfernen = in Sicherung verschieben), Details mit Tastatur und geparkten Presets,
   „Resolve starten als …“, Layout-Archiv (Hinzufügen, Aus Resolve übernehmen, Entfernen). Während Resolve läuft:
   Hinweis oben, Profile gesperrt; nach dem Beenden automatisches Sichern, Rückfragen als Dialog.
-- Tests: `tests/test_launcher.py` (14), `tests/test_gui.py` (7, offscreen). Handtests mit echtem
+- Sicherungen: vor jedem Start (letzte 20), vor jedem Überschreiben eines Profils (`sicherung/profile/<User>/`,
+  letzte 20 je User); entfernte Profile/Presets werden nie aufgeräumt.
+- Tests: `tests/test_launcher.py` (16), `tests/test_gui.py` (7, offscreen). Handtests mit echtem
   Resolve bestanden (Kommandozeile: Wechsel Seb/User2; Oberfläche: Start, Beenden, automatisches Sichern).
 - macOS-App: `dist/v0.1/Resolve Profile.app` (74 MB, unsigniert, ab macOS 14), gebaut mit `packaging/build_mac.command`.
 

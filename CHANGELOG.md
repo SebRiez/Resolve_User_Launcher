@@ -1,6 +1,10 @@
 # Änderungen
 
 ## Unveröffentlicht
+- **Fehler behoben:** Das Aufräumen der Sicherungen zählte entfernte Profile und `archiv_entfernt` mit und konnte
+  sie – und die gerade angelegte Sicherung – löschen. Jetzt werden nur alte Start-Sicherungen aufgeräumt.
+- Vor jedem Überschreiben eines Profils wird dessen bisheriger Stand gesichert (`sicherung/profile/<User>/`, 20 je User).
+- Zusammenfassung mit Vor-/Nachteilen und Datensicherheit: `docs/ZUSAMMENFASSUNG.pdf` (deutsch), `docs/SUMMARY.pdf` (englisch).
 - `resolve_snap.py` für Windows: Ordner unter `%APPDATA%`, `%LOCALAPPDATA%`, `%PROGRAMDATA%`, Registry-Export,
   Windows-Pfade in `dblist.conf`, Zeilenenden bleiben erhalten; `list` zeigt, ob die Orte existieren.
 - Handtest `docs/handtests/TEST_WINDOWS.md`, Tests `tests/test_snap.py` (auch in GitHub Actions unter Windows).

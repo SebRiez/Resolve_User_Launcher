@@ -39,7 +39,10 @@ import uipreset as up
 
 __version__ = "0.2"         # Builds: dist/v<Version>/, nie überschreiben – vor jedem Build erhöhen
 TESTED_VERSION = "21.2"
-KEEP_BACKUPS = 20
+KEEP_BACKUPS = 20           # Sicherungen der Resolve-Dateien vor jedem Start (nur diese werden aufgeräumt)
+KEEP_PROFILE_VERSIONS = 20  # frühere Stände je Profil (sicherung/profile/<User>/)
+PROFILE_FILES = ("current.preset", "user.data.xml", "profil.json")
+BACKUP_RE = re.compile(r"^\d{8}_\d{6}_")   # <Datum>_<Zeit>_<Anlass>; entfernt_*, archiv_entfernt, profile/ nie löschen
 USER_FILES = ("UI.preset", "user.data.xml", "config.user.xml")
 # KeyboardMappings: -1 = eigenes Preset (Name in CustomKeyboardPreset), 0 = eingebautes „DaVinci Resolve“
 # (dann <CustomKeyboardPreset/> leer). Andere eingebaute Presets: Wert nicht geprüft, wird nur durchgereicht.
@@ -312,20 +315,44 @@ def check_lock(o: Orte, user: str) -> None:
                       f"Erst dort beenden – oder Sperre löschen: {lock_path(o, user)}")
 
 
-def backup(o: Orte, anlass: str) -> Path:
-    stamp = time.strftime("%Y%m%d_%H%M%S")
-    d = o.sicherung / f"{stamp}_{anlass}"
-    n = 1
+def _new_dir(parent: Path, name: str) -> Path:
+    d, n = parent / name, 1
     while d.exists():
         n += 1
-        d = o.sicherung / f"{stamp}_{anlass}_{n}"
+        d = parent / f"{name}_{n}"
     d.mkdir(parents=True)
+    return d
+
+
+def _prune(dirs: list[Path], keep: int, protect: Path) -> None:
+    """Älteste Ordner löschen, bis `keep` übrig sind. `protect` (gerade angelegt) bleibt immer."""
+    for p in sorted(dirs, key=lambda p: (p.stat().st_mtime, p.name))[:-keep]:
+        if p != protect:
+            shutil.rmtree(p, ignore_errors=True)
+
+
+def backup(o: Orte, anlass: str) -> Path:
+    """Resolve-Dateien sichern. Aufgeräumt werden nur andere Sicherungen dieser Art –
+    entfernte Profile, entfernte Archiv-Presets und Profilstände bleiben."""
+    d = _new_dir(o.sicherung, f"{time.strftime('%Y%m%d_%H%M%S')}_{anlass}")
     for f in USER_FILES:
         if o.pref(f).exists():
             shutil.copy2(o.pref(f), d / f)
-    old = sorted(p for p in o.sicherung.iterdir() if p.is_dir())
-    for p in old[:-KEEP_BACKUPS]:
-        shutil.rmtree(p, ignore_errors=True)
+    _prune([p for p in o.sicherung.iterdir() if p.is_dir() and BACKUP_RE.match(p.name)], KEEP_BACKUPS, d)
+    return d
+
+
+def backup_profile(o: Orte, user: str) -> Path | None:
+    """Bisherigen Stand eines Profils sichern, bevor er überschrieben wird (sicherung/profile/<User>/<Zeit>)."""
+    src = o.user(user)
+    if not (src / "current.preset").exists():
+        return None
+    base = o.sicherung / "profile" / user
+    d = _new_dir(base, time.strftime("%Y%m%d_%H%M%S"))
+    for f in PROFILE_FILES:
+        if (src / f).exists():
+            shutil.copy2(src / f, d / f)
+    _prune([p for p in base.iterdir() if p.is_dir()], KEEP_PROFILE_VERSIONS, d)
     return d
 
 
@@ -339,8 +366,9 @@ def save_profile_from_resolve(o: Orte, user: str, archiv_names: set[str] | None,
                               neue: str | None) -> None:
     """Aktuelle Resolve-Dateien ins Profil `user` übernehmen."""
     d = o.user(user)
+    entries = up.read_ui(o.pref("UI.preset"))      # erst lesen: kaputte Datei -> Abbruch, Profil bleibt
+    backup_profile(o, user)
     d.mkdir(parents=True, exist_ok=True)
-    entries = up.read_ui(o.pref("UI.preset"))
     up.write_ui(d / "current.preset", entries[:1])
     if o.pref("user.data.xml").exists():
         shutil.copy2(o.pref("user.data.xml"), d / "user.data.xml")

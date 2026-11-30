@@ -19,6 +19,10 @@ Tastaturbelegung. Konzept und alle Befunde: `docs/KONZEPT.md`. Bedienung/Aufbau:
 - `snapshots/`, `bericht_*.txt`, `export/` sind lokale Testdaten mit echten Einstellungen – nicht ins Repo.
   Tests nutzen `tests/fixtures/`.
 
+- Sicherungen: Aufräumen nur für Ordner `<Datum>_<Zeit>_<Anlass>` (`BACKUP_RE`) und je Profil in `sicherung/profile/<User>/`.
+  Nie `entfernt_*` oder `archiv_entfernt` aufräumen.
+- Zusammenfassung `docs/ZUSAMMENFASSUNG.md` + `docs/SUMMARY.md` bei Änderungen beide pflegen, PDFs mit `docs/make_pdf.py` neu erzeugen.
+
 ## Testen
 ```
 .venv/bin/python tests/test_launcher.py

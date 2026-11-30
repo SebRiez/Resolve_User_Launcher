@@ -7,6 +7,8 @@ Layout-Presets liegen in einem gemeinsamen Archiv.
 Resolve hat dafür keine API. Der Launcher setzt deshalb **vor** dem Start die Einstellungsdateien des
 gewählten Users zusammen, startet Resolve und sichert nach dem Beenden zurück. Details: [docs/KONZEPT.md](docs/KONZEPT.md).
 
+**Zusammenfassung mit Vor- und Nachteilen und Schutz vor Datenverlust:** [deutsch (PDF)](docs/ZUSAMMENFASSUNG.pdf) · [English (PDF)](docs/SUMMARY.pdf) – Quelltext [ZUSAMMENFASSUNG.md](docs/ZUSAMMENFASSUNG.md) / [SUMMARY.md](docs/SUMMARY.md), PDFs neu erzeugen mit `python docs/make_pdf.py` (braucht `reportlab`).
+
 Stand: Version 0.2, getestet mit Resolve Studio 21.2 auf macOS. Windows-Build vorhanden, aber **nicht mit echtem Resolve geprüft**.
 
 ## Benutzung
@@ -28,6 +30,8 @@ python launcher.py archiv [hinzu DATEI | aus-aktuell | loeschen NAME]
 ```
 Ablage der Profile: `~/Library/Application Support/Resolve Profile Launcher/` bzw. `%APPDATA%\Resolve Profile Launcher` (in der App unter „Ablage“ änderbar,
 z. B. auf ein NAS). Resolve muss beim Wechsel geschlossen sein.
+
+**Sicherungen** (Ordner `sicherung/` in der Ablage): vor jedem Start die Resolve-Dateien (`<Datum>_<Zeit>_vor_start`, die letzten 20), vor jedem Überschreiben eines Profils dessen alter Stand (`profile/<User>/<Datum>_<Zeit>`, die letzten 20 je User), entfernte Profile (`entfernt_*`) und Archiv-Presets (`archiv_entfernt/`) unbegrenzt. Zurückholen: Dateien von Hand zurückkopieren (Resolve und Launcher-Sitzung geschlossen).
 
 ## Einrichten (Entwicklung)
 

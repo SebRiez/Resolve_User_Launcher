@@ -234,6 +234,49 @@ class TestLauncher(Base):
             L.backup(o, "t")
         self.assertEqual(len(list(o.sicherung.iterdir())), L.KEEP_BACKUPS)
 
+    def test_rotation_keeps_removed_and_newest(self):
+        """Aufräumen löscht nie entfernte Profile, entfernte Presets oder die neue Sicherung."""
+        o = L.Orte(self.root, self.prefs)
+        (o.sicherung / "archiv_entfernt").mkdir(parents=True)
+        (o.sicherung / "archiv_entfernt" / "x Workspace.preset").write_text("x")
+        for i in range(L.KEEP_BACKUPS + 3):
+            (o.sicherung / f"entfernt_User{i:02}_20261130_100000").mkdir()
+        (o.sicherung / "profile" / "Seb" / "20261130_100000").mkdir(parents=True)
+        for _ in range(L.KEEP_BACKUPS + 2):
+            newest = L.backup(o, "vor_start")
+        names = [p.name for p in o.sicherung.iterdir()]
+        self.assertIn("archiv_entfernt", names)
+        self.assertIn("profile", names)
+        self.assertEqual(sum(n.startswith("entfernt_") for n in names), L.KEEP_BACKUPS + 3)
+        self.assertEqual(sum(bool(L.BACKUP_RE.match(n)) for n in names), L.KEEP_BACKUPS)
+        self.assertTrue(newest.is_dir())
+
+    def test_profile_versions_kept(self):
+        """Vor dem Überschreiben eines Profils wird der alte Stand gesichert (begrenzt je User)."""
+        self.run_cli("neu", "Seb")
+        o = L.Orte(self.root, self.prefs)
+        first = (o.user("Seb") / "user.data.xml").read_bytes()
+        self.run_cli("start", "Seb", "--ohne-resolve")
+        shutil.copy2(SNAP / "X1/prefs/user.data.xml", self.prefs / "user.data.xml")
+        self.run_cli("ende")
+        hist = o.sicherung / "profile" / "Seb"
+        stands = sorted(hist.iterdir())
+        self.assertEqual(len(stands), 1)
+        self.assertEqual((stands[0] / "user.data.xml").read_bytes(), first)
+        self.assertTrue((stands[0] / "current.preset").exists())
+        self.assertTrue((stands[0] / "profil.json").exists())
+        self.assertNotEqual((o.user("Seb") / "user.data.xml").read_bytes(), first)
+        for _ in range(L.KEEP_PROFILE_VERSIONS + 3):
+            L.backup_profile(o, "Seb")
+        self.assertEqual(len(list(hist.iterdir())), L.KEEP_PROFILE_VERSIONS)
+        # kaputte UI.preset beim Sichern: Profil und Verlauf bleiben unangetastet
+        self.run_cli("start", "Seb", "--ohne-resolve")
+        (self.prefs / "UI.preset").write_text("UI_Persistence\n0000000300000001")
+        before = (o.user("Seb") / "current.preset").read_bytes()
+        self.run_cli("ende", rc=1)
+        self.assertEqual((o.user("Seb") / "current.preset").read_bytes(), before)
+        self.assertEqual(len(list(hist.iterdir())), L.KEEP_PROFILE_VERSIONS)
+
     def test_broken_ui_preset_aborts(self):
         self.run_cli("neu", "Seb")
         (self.prefs / "UI.preset").write_text("UI_Persistence\n0000000300000001")
